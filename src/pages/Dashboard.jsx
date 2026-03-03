@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import api from '../api/client';
 import StatsCards from '../components/dashboard/StatsCards';
 import ActivityChart from '../components/dashboard/ActivityChart';
+import RequestDurationStats from '../components/dashboard/RequestDurationStats';
 
 const Dashboard = () => {
   const [clients, setClients] = useState([]);
@@ -11,7 +12,7 @@ const Dashboard = () => {
     const fetchClients = async () => {
       try {
         setLoading(true);
-        const res = await axios.get('/api/requery/clients/demandes');
+        const res = await api.get('/api/requery/clients/demandes');
         setClients(res.data || []);
       } catch (err) {
         console.error('Erreur recuperation clients/demandes :', err);
@@ -37,6 +38,12 @@ const Dashboard = () => {
       <div className="row mt-4 mb-4">
         <div className="col-12">
           <ActivityChart />
+        </div>
+      </div>
+
+      <div className="row mb-4">
+        <div className="col-12">
+          <RequestDurationStats />
         </div>
       </div>
 

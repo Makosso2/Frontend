@@ -1,4 +1,4 @@
-import axios from 'axios';
+import api from '../api/client';
 
 const notifyUpdated = () => {
   window.dispatchEvent(new Event('crm-notifications-updated'));
@@ -17,7 +17,7 @@ const mapNotification = (item) => ({
 
 export const getNotificationsForUser = async (userId) => {
   if (!userId) return [];
-  const res = await axios.get('/api/notification', {
+  const res = await api.get('/api/notification', {
     params: { userId: Number(userId) },
   });
   return (res.data || []).map(mapNotification);
@@ -30,13 +30,13 @@ export const getUnreadCount = async (userId) => {
 
 export const markNotificationRead = async (notificationId) => {
   if (!notificationId) return;
-  await axios.put(`/api/notification/${notificationId}/read`);
+  await api.put(`/api/notification/${notificationId}/read`);
   notifyUpdated();
 };
 
 export const markAllNotificationsRead = async (userId) => {
   if (!userId) return;
-  await axios.put('/api/notification/read-all', { userId: Number(userId) });
+  await api.put('/api/notification/read-all', { userId: Number(userId) });
   notifyUpdated();
 };
 
@@ -46,7 +46,7 @@ export const addNotificationForUsers = async (userIds, message, meta = {}) => {
 
   await Promise.all(
     targets.map((userId) =>
-      axios.post('/api/notification', {
+      api.post('/api/notification', {
         UtilisateurID: userId,
         Titre: meta.title || 'Mise a jour de demande',
         Message_N: message,
@@ -67,7 +67,7 @@ export const addNotifications = async (entries) => {
     items
       .filter((entry) => Number(entry?.userId) && entry?.message)
       .map((entry) =>
-        axios.post('/api/notification', {
+        api.post('/api/notification', {
           UtilisateurID: Number(entry.userId),
           Titre: entry?.meta?.title || 'Mise a jour de demande',
           Message_N: entry.message,

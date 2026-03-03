@@ -1,13 +1,15 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { Grid, BarChart, People, Cart, Box, Gear, QuestionCircle, BoxArrowRight, Bell } from 'react-bootstrap-icons';
+import { normalizeRole } from '../../utils/auth';
 
 const menuItems = [
   { label: 'Dashboard', icon: Grid, path: '/dashboard', roles: ['Agent', 'Administrateur', 'Responsable'] },
   { label: 'Demande', icon: BarChart, path: '/analytics', roles: ['Agent', 'Administrateur', 'Responsable'] },
   { label: 'Dashbord', icon: Box, path: '/orders', roles: ['Client'] },
   { label: 'Utilisateur', icon: People, path: '/customers', roles: ['Administrateur'] },
-  { label: 'Products', icon: Cart, path: '/products', roles: ['Administrateur'] },
+  { label: 'Service', icon: Cart, path: '/services', roles: ['Administrateur'] },
+  { label: 'Produit', icon: Cart, path: '/produits', roles: ['Administrateur'] },
   { label: 'Notifications', icon: Bell, path: '/notifications', roles: ['Agent', 'Administrateur', 'Responsable', 'Client'] },
   { label: 'Paramètre', icon: Gear, path: '/settings', roles: ['Agent', 'Administrateur', 'Responsable', 'Client'] },
   { label: 'Support', icon: QuestionCircle, path: '/support', roles: ['Agent', 'Administrateur', 'Responsable', 'Client'] },
@@ -46,8 +48,8 @@ const Sidebar = ({ isCollapsed, user }) => {
     >
       <nav className="nav flex-column gap-1 px-2 mt-3 w-100">
         {menuItems
-          .filter(item => item.roles.includes(user.role))
-          .map(item => {
+          .filter((item) => item.roles.map(normalizeRole).includes(normalizeRole(user?.role)))
+          .map((item) => {
             const Icon = item.icon;
             return (
               <NavLink

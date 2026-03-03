@@ -1,14 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import api from "../api/client";
 import { Modal, Button, Form } from "react-bootstrap";
 import { Plus, Pencil, Trash, BoxSeam, Layers, People } from "react-bootstrap-icons";
-
-const API = "http://localhost:4000/api/requery";
-const SERVICE_API = "http://localhost:4000/api/services";
+import { showNotification } from "../components/common/NotificationToast";
 
 const EMPLOYEE_ROLES = ["agent", "responsable", "administrateur"];
 
-const Products = () => {
+const Products = ({ pageType = "all" }) => {
   const [services, setServices] = useState([]);
   const [produits, setProduits] = useState([]);
   const [responsables, setResponsables] = useState([]);
@@ -18,6 +16,7 @@ const Products = () => {
   const [editingItem, setEditingItem] = useState(null);
   const [formData, setFormData] = useState({});
   const [modalType, setModalType] = useState("service");
+  const [produitServiceFilter, setProduitServiceFilter] = useState("");
 
   const [showTeamModal, setShowTeamModal] = useState(false);
   const [selectedService, setSelectedService] = useState(null);
@@ -37,10 +36,10 @@ const Products = () => {
   const fetchData = async () => {
     try {
       const [servicesRes, produitsRes, responsablesRes, usersRes] = await Promise.all([
-        axios.get(`${API}/service`),
-        axios.get(`${API}/produit`),
-        axios.get(`${API}/responsables`),
-        axios.get("http://localhost:4000/api/utilisateur"),
+        api.get("/api/requery/service"),
+        api.get("/api/requery/produit"),
+        api.get("/api/requery/responsables"),
+        api.get("/api/utilisateur"),
       ]);
       setServices(servicesRes.data || []);
       setProduits(produitsRes.data || []);
@@ -75,32 +74,55 @@ const Products = () => {
     try {
       if (editingItem) {
         const id = editingItem[modalType === "service" ? "ServiceID" : "ProduitID"];
-        await axios.put(`${API}/${modalType}/${id}`, formData);
+        await api.put(`/api/requery/${modalType}/${id}`, formData);
       } else {
-        await axios.post(`${API}/${modalType}`, formData);
+        await api.post(`/api/requery/${modalType}`, formData);
       }
       setShowModal(false);
       fetchData();
     } catch (err) {
-      alert(err.response?.data?.error || err.message);
+      showNotification(err.response?.data?.error || err.message, "danger");
     }
   };
 
   const deleteItem = async (id, type) => {
+    if (type === "service") {
+      const linkedCount = (produits || []).filter((p) => Number(p.ServiceID) === Number(id)).length;
+      const confirmed = window.confirm(
+        linkedCount > 0
+          ? `Ce service contient ${linkedCount} produit(s). Supprimer le service et toutes ses donnees liees ?`
+          : "Supprimer ce service ?"
+      );
+      if (!confirmed) return;
+
+      try {
+        // Utiliser la route service dediee qui supprime aussi les produits lies (backend cascade).
+        await api.delete(`/api/services/${id}`);
+        fetchData();
+      } catch (err) {
+        showNotification(err.response?.data?.error || "Suppression du service impossible.", "danger");
+      }
+      return;
+    }
+
     if (!window.confirm("Supprimer ?")) return;
-    await axios.delete(`${API}/${type}/${id}`);
-    fetchData();
+    try {
+      await api.delete(`/api/requery/${type}/${id}`);
+      fetchData();
+    } catch (err) {
+      showNotification(err.response?.data?.error || "Suppression impossible.", "danger");
+    }
   };
 
   const fetchServiceTeam = async (serviceId) => {
     try {
       setTeamLoading(true);
-      const res = await axios.get(`${SERVICE_API}/${serviceId}/equipe`);
+      const res = await api.get(`/api/services/${serviceId}/equipe`);
       setTeamMembers(res.data || []);
     } catch (err) {
       console.error("Erreur chargement equipe :", err);
       setTeamMembers([]);
-      alert(err.response?.data?.error || "Impossible de charger l'equipe du service.");
+      showNotification(err.response?.data?.error || "Impossible de charger l'equipe du service.", "danger");
     } finally {
       setTeamLoading(false);
     }
@@ -116,11 +138,11 @@ const Products = () => {
 
   const handleAddTeamMember = async () => {
     if (!selectedService?.ServiceID || !teamUserId) {
-      alert("Choisissez un employe.");
+      showNotification("Choisissez un employe.", "warning");
       return;
     }
     try {
-      await axios.post(`${SERVICE_API}/${selectedService.ServiceID}/equipe`, {
+      await api.post(`/api/services/${selectedService.ServiceID}/equipe`, {
         UtilisateurID: Number(teamUserId),
         RoleDansEquipe: teamRole || null,
       });
@@ -128,19 +150,19 @@ const Products = () => {
       setTeamRole("");
       await fetchServiceTeam(selectedService.ServiceID);
     } catch (err) {
-      alert(err.response?.data?.error || "Impossible d'ajouter ce membre.");
+      showNotification(err.response?.data?.error || "Impossible d'ajouter ce membre.", "danger");
     }
   };
 
   const handleUpdateTeamRole = async (utilisateurId, roleDansEquipe) => {
     if (!selectedService?.ServiceID) return;
     try {
-      await axios.put(`${SERVICE_API}/${selectedService.ServiceID}/equipe/${utilisateurId}`, {
+      await api.put(`/api/services/${selectedService.ServiceID}/equipe/${utilisateurId}`, {
         RoleDansEquipe: roleDansEquipe || null,
       });
       await fetchServiceTeam(selectedService.ServiceID);
     } catch (err) {
-      alert(err.response?.data?.error || "Impossible de modifier le role.");
+      showNotification(err.response?.data?.error || "Impossible de modifier le role.", "danger");
     }
   };
 
@@ -148,10 +170,10 @@ const Products = () => {
     if (!selectedService?.ServiceID) return;
     if (!window.confirm("Retirer ce membre du service ?")) return;
     try {
-      await axios.delete(`${SERVICE_API}/${selectedService.ServiceID}/equipe/${utilisateurId}`);
+      await api.delete(`/api/services/${selectedService.ServiceID}/equipe/${utilisateurId}`);
       await fetchServiceTeam(selectedService.ServiceID);
     } catch (err) {
-      alert(err.response?.data?.error || "Impossible de retirer ce membre.");
+      showNotification(err.response?.data?.error || "Impossible de retirer ce membre.", "danger");
     }
   };
 
@@ -195,28 +217,59 @@ const Products = () => {
       </div>
     ));
 
+  const showServices = pageType === "all" || pageType === "service";
+  const showProduits = pageType === "all" || pageType === "produit";
+  const filteredProduits = useMemo(() => {
+    if (!produitServiceFilter) return produits;
+    return (produits || []).filter(
+      (p) => Number(p.ServiceID) === Number(produitServiceFilter)
+    );
+  }, [produits, produitServiceFilter]);
+
   return (
     <div className="container-fluid py-4">
       <div className="row">
-        <div className="col-md-6">
-          <div className="card shadow">
-            <div className="card-header d-flex justify-content-between">
-              <h5><Layers /> Services</h5>
-              <Button onClick={() => openModal("service")}><Plus /> Ajouter</Button>
+        {showServices && (
+          <div className={showProduits ? "col-md-6" : "col-12"}>
+            <div className="card shadow">
+              <div className="card-header d-flex justify-content-between">
+                <h5><Layers /> Services</h5>
+                <Button onClick={() => openModal("service")}><Plus /> Ajouter</Button>
+              </div>
+              <div className="card-body">
+                {services.length ? renderList(services, "service") : <div className="text-muted">Aucun service.</div>}
+              </div>
             </div>
-            <div className="card-body">{renderList(services, "service")}</div>
           </div>
-        </div>
+        )}
 
-        <div className="col-md-6">
-          <div className="card shadow">
-            <div className="card-header d-flex justify-content-between">
-              <h5><BoxSeam /> Produit</h5>
-              <Button onClick={() => openModal("produit")}><Plus /> Ajouter</Button>
+        {showProduits && (
+          <div className={showServices ? "col-md-6" : "col-12"}>
+            <div className="card shadow">
+              <div className="card-header d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                <h5><BoxSeam /> Produit</h5>
+                <Form.Select
+                  value={produitServiceFilter}
+                  onChange={(e) => setProduitServiceFilter(e.target.value)}
+                  style={{ maxWidth: 260 }}
+                >
+                  <option value="">Tous les services</option>
+                  {services.map((s) => (
+                    <option key={s.ServiceID} value={s.ServiceID}>{s.Nom_S}</option>
+                  ))}
+                </Form.Select>
+                <Button onClick={() => openModal("produit")}><Plus /> Ajouter</Button>
+              </div>
+              <div className="card-body">
+                {filteredProduits.length ? (
+                  renderList(filteredProduits, "produit")
+                ) : (
+                  <div className="text-muted">Aucun produit pour ce service.</div>
+                )}
+              </div>
             </div>
-            <div className="card-body">{renderList(produits, "produit")}</div>
           </div>
-        </div>
+        )}
       </div>
 
       <Modal show={showModal} onHide={() => setShowModal(false)} centered style={{ zIndex: 2000 }}>

@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import axios from "axios";
+import api from "../../api/client";
 import {
   Database,
-  Trash,
   PencilSquare,
   CheckCircle,
-  Clock,
   ExclamationTriangle,
   Folder2Open
 } from 'react-bootstrap-icons';
@@ -29,7 +27,7 @@ const StatsCards = () => {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const response = await axios.get("/api/requery/demandes/statut", {
+        const response = await api.get("/api/requery/demandes/statut", {
           params: { userId: authContext.userId, role: authContext.role },
         });
         // On prend uniquement la partie 'repartition'

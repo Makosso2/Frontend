@@ -1,13 +1,22 @@
 import React, { useEffect, useState } from 'react';
+import api from '../../api/client';
 
 const RecentDemands = ({ entreprise }) => {
   const [demandes, setDemandes] = useState([]);
 
   useEffect(() => {
-    fetch(`http://localhost:4000/api/requery/demandes-par-entreprise?entreprise=${entreprise}`)
-      .then(res => res.json())
-      .then(res => setDemandes(res))
-      .catch(err => console.error(err));
+    const loadDemandes = async () => {
+      try {
+        const res = await api.get('/api/requery/demandes-par-entreprise', {
+          params: { entreprise },
+        });
+        setDemandes(res.data || []);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    loadDemandes();
   }, [entreprise]);
 
   // Mapping du statut aux couleurs Bootstrap

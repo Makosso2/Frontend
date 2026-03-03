@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import { PersonGear, Bell, ShieldLock } from 'react-bootstrap-icons';
+import { showNotification } from '../components/common/NotificationToast';
 
 const SETTINGS_KEY = 'crm_settings';
 
@@ -43,12 +44,11 @@ const Settings = () => {
       JSON.stringify({
         emailNotif,
         appNotif,
-        weeklyReport,
         language,
         timezone,
       })
     );
-    alert('Parametres enregistres.');
+    showNotification('Parametres enregistres.', 'success');
   };
 
   return (
@@ -157,3 +157,5 @@ const Settings = () => {
 };
 
 export default Settings;
+
+

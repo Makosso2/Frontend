@@ -10,7 +10,7 @@ class ErrorBoundary extends Component {
     };
   }
 
-  static getDerivedStateFromError(error) {
+  static getDerivedStateFromError() {
     // Mettez à jour l'état pour que le prochain rendu affiche l'UI de secours
     return { hasError: true };
   }
@@ -50,7 +50,7 @@ class ErrorBoundary extends Component {
                       Une erreur s'est produite dans l'application. Notre équipe a été notifiée.
                     </p>
                     
-                    {process.env.NODE_ENV === 'development' && this.state.error && (
+                    {import.meta.env.DEV && this.state.error && (
                       <div className="error-details text-start mb-4">
                         <details className="bg-light p-3 rounded">
                           <summary className="fw-semibold mb-2">Détails de l'erreur (développement)</summary>

@@ -1,5 +1,5 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
-import axios from 'axios';
+import api from '../api/client';
 import { CheckCircle, Clock, XCircle, FileText, ExclamationTriangle, FolderPlus } from 'react-bootstrap-icons';
 import NewOrderModal from '../components/dashboard/NewOrderModal';
 import DetailOrderModal from '../components/dashboard/DetailOrderModal';
@@ -10,6 +10,16 @@ const CARD_MAPPING = [
   { title: 'En attente', key: 'en attente', icon: <ExclamationTriangle />, color: 'danger' },
   { title: 'Cloturee', key: 'cloturee', icon: <CheckCircle />, color: 'success' },
 ];
+
+const resolveDemandeId = (source) =>
+  Number(
+    source?.DemandeID ||
+    source?.demandeId ||
+    source?.demandeID ||
+    source?.ID ||
+    source?.id ||
+    0
+  );
 
 const Orders = () => {
   const [user] = useState(() => {
@@ -49,7 +59,7 @@ const Orders = () => {
     const fetchUserEntreprise = async () => {
       if (userEntreprise || !clientId) return;
       try {
-        const res = await axios.get(`/api/utilisateur/${clientId}`);
+          const res = await api.get(`/api/utilisateur/${clientId}`);
         const entrepriseFromApi =
           res.data?.Entreprise_U || res.data?.entreprise || res.data?.Entreprise || '';
         setUserEntreprise(entrepriseFromApi);
@@ -64,10 +74,10 @@ const Orders = () => {
     const fetchDemandes = async () => {
       try {
         const [entrepriseRes, demandesRes] = await Promise.all([
-          axios.get('/api/requery/demandes/entreprise', {
+          api.get('/api/requery/demandes/entreprise', {
             params: { userId: Number(clientId || 0), role: currentUserRole },
           }),
-          axios
+          api
             .get('/api/demande', {
               params: { userId: Number(clientId || 0), role: currentUserRole },
             })
@@ -75,14 +85,18 @@ const Orders = () => {
         ]);
 
         const demandesById = new Map(
-          (demandesRes.data || []).map((item) => [Number(item.DemandeID), item])
+          (demandesRes.data || [])
+            .map((item) => [resolveDemandeId(item), item])
+            .filter(([id]) => id > 0)
         );
 
         const normalized = (entrepriseRes.data || []).map((d) => {
-          const demandeFull = demandesById.get(Number(d.DemandeID)) || {};
+          const demandeId = resolveDemandeId(d);
+          const demandeFull = demandesById.get(demandeId) || {};
           const rawDate = d.date || d.DateDebut_D || d.Date_D || d.DateDemande || null;
           return {
             ...d,
+            DemandeID: demandeId || resolveDemandeId(demandeFull),
             produit: d.produit || d.Nom_P || d.Nom_D || demandeFull.Nom_D || '-',
             statut: d.statut || d.Statut || demandeFull.Statut || '',
             action: d.action || d.Action_D || d.Action || d.typeAction || demandeFull.Action_D || '',
@@ -181,8 +195,15 @@ const Orders = () => {
   const getDemandeAction = (demande) => demande.action || demande.Action_D || demande.Action || demande.typeAction || '';
 
   const handleOpenDetails = async (orderRow) => {
+    const demandeId = resolveDemandeId(orderRow);
+    if (!demandeId) {
+      setSelectedOrder(orderRow);
+      setShowDetailModal(true);
+      return;
+    }
+
     try {
-      const res = await axios.get(`/api/requery/demande/${orderRow.DemandeID}`, {
+      const res = await api.get(`/api/requery/demande/${demandeId}`, {
         params: { userId: Number(clientId || 0), role: currentUserRole },
       });
       const demande = res.data?.demande || {};
@@ -212,6 +233,7 @@ const Orders = () => {
         show={showModal}
         handleClose={() => setShowModal(false)}
         clientId={clientId}
+        entrepriseName={userEntreprise}
         onSuccess={() => setReloadKey((prev) => prev + 1)}
       />
       <DetailOrderModal show={showDetailModal} handleClose={() => setShowDetailModal(false)} order={selectedOrder} />
@@ -275,7 +297,7 @@ const Orders = () => {
                 <tr><td colSpan="5">Aucune demande</td></tr>
               ) : (
                 currentDemandes.map((d) => (
-                  <tr key={d.DemandeID}>
+                  <tr key={resolveDemandeId(d) || `${d.produit}-${d.date}`}>
                     <td>{d.produit}</td>
                     <td>{getStatutBadge(d.statut)}</td>
                     <td>{d.date}</td>

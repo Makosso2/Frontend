@@ -1,5 +1,5 @@
 ﻿import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import api from '../api/client';
 import { useNavigate } from 'react-router-dom';
 import Logo from '../components/layout/logo.png';
 import { BoxSeam, Check2Circle, Layers } from 'react-bootstrap-icons';
@@ -45,7 +45,7 @@ const Accueil = () => {
       setServicesLoading(true);
       setServicesError('');
       try {
-        const response = await axios.get('/api/requery/service');
+        const response = await api.get('/api/requery/service');
         setServices(Array.isArray(response.data) ? response.data : []);
       } catch (err) {
         console.error('Erreur recuperation services :', err);
@@ -59,7 +59,7 @@ const Accueil = () => {
       setProductsLoading(true);
       setProductsError('');
       try {
-        const response = await axios.get('/api/produit');
+        const response = await api.get('/api/produit');
         setProduits(Array.isArray(response.data) ? response.data : []);
       } catch (err) {
         console.error('Erreur recuperation produits :', err);
@@ -79,7 +79,7 @@ const Accueil = () => {
     setMessage('');
 
     try {
-      await axios.post('/api/prospect', formData);
+      await api.post('/api/prospect', formData);
       setMessage('Demande envoyee avec succes.');
       setFormData({
         Nom_Pr: '',
@@ -163,9 +163,9 @@ const Accueil = () => {
         <div className="container py-5">
           <div className="row g-4 align-items-center">
             <div className="col-lg-8">
-              <h1 className="display-4 fw-bold mb-3">Des solutions technologiques qui accelerent votre croissance</h1>
+              <h1 className="display-4 fw-bold mb-3">Des solutions technologiques qui accélerent votre croissance</h1>
               <p className="lead mb-4 text-white-50">
-                MTI Congo accompagne les entreprises sur les reseaux, la securite, le cloud et les infrastructures critiques.
+                MTI Congo accompagne les entreprises sur les réseaux, la sécurite, le cloud et les infrastructures critiques.
               </p>
               <div className="d-flex flex-wrap gap-2">
                 <button className="btn btn-light text-primary fw-semibold" onClick={scrollToForm}>Demander un devis</button>
@@ -302,10 +302,10 @@ const Accueil = () => {
             <div className="col-lg-5">
               <h3 className="fw-bold mb-3">Demande de devis</h3>
               <p className="text-muted mb-3">
-                Decrivez votre besoin et nous vous proposerons la solution la plus adaptee.
+                Décrivez votre besoin et nous vous proposerons la solution la plus adaptee.
               </p>
               <ul className="list-unstyled text-muted small mb-0">
-                <li className="mb-2"><Check2Circle className="me-2 text-success" /> Reponse rapide</li>
+                <li className="mb-2"><Check2Circle className="me-2 text-success" /> Réponse rapide</li>
                 <li className="mb-2"><Check2Circle className="me-2 text-success" /> Accompagnement personnalise</li>
                 <li><Check2Circle className="me-2 text-success" /> Suivi complet de votre demande</li>
               </ul>
@@ -367,7 +367,7 @@ const Accueil = () => {
           <div className="row g-4">
             <div className="col-md-4">
               <h6 className="fw-bold">MTI Congo</h6>
-              <small>Kinshasa, RDC<br />contact@mticongo.com</small>
+              <small>Pointe-noire, Congo<br />contact@mticongo.com</small>
             </div>
             <div className="col-md-4">
               <h6 className="fw-bold">Nos Services</h6>
@@ -375,7 +375,7 @@ const Accueil = () => {
             </div>
             <div className="col-md-4">
               <h6 className="fw-bold">Contact</h6>
-              <small>+243 XXX XXX XXX<br />support@mticongo.com</small>
+              <small>+242 XXX XXX XXX<br />support@mticongo.com</small>
             </div>
           </div>
           <hr className="border-secondary my-3" />

@@ -1,7 +1,8 @@
 ﻿import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import api from '../api/client';
 import Pagemodale from '../components/dashboard/Pagemodal';
 import { FileText, Wrench, Clock, CheckCircle, ExclamationTriangle, Folder2Open } from 'react-bootstrap-icons';
+import { showNotification } from '../components/common/NotificationToast';
 
 const normalize = (value) =>
   (value || '')
@@ -43,10 +44,10 @@ const Analytics = () => {
     const fetchDemandes = async () => {
       try {
         const [demandesRes, produitsRes] = await Promise.all([
-          axios.get('/api/demande/', {
+          api.get('/api/demande/', {
             params: { userId: Number(currentUserID || 0), role: currentUserRole },
           }),
-          axios.get('/api/requery/produit').catch(() => ({ data: [] })),
+          api.get('/api/requery/produit').catch(() => ({ data: [] })),
         ]);
 
         setDemandes(demandesRes.data || []);
@@ -69,7 +70,7 @@ const Analytics = () => {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const res = await axios.get('/api/requery/demandes/statut', {
+        const res = await api.get('/api/requery/demandes/statut', {
           params: { userId: Number(currentUserID || 0), role: currentUserRole },
         });
         const formatted = (res.data?.repartition || []).map((d) => ({
@@ -86,7 +87,7 @@ const Analytics = () => {
 
   const handleOpenModal = async (d) => {
     try {
-      const res = await axios.get(`/api/requery/demande/${d.DemandeID}`, {
+      const res = await api.get(`/api/requery/demande/${d.DemandeID}`, {
         params: { userId: Number(currentUserID || 0), role: currentUserRole },
       });
       setSelectedDemande({
@@ -98,7 +99,7 @@ const Analytics = () => {
       setShowModal(true);
     } catch (err) {
       console.error(err);
-      alert('Impossible de charger les détails de la demande.');
+      showNotification('Impossible de charger les détails de la demande.', 'danger');
     }
   };
 
@@ -258,3 +259,5 @@ const Analytics = () => {
 };
 
 export default Analytics;
+
+

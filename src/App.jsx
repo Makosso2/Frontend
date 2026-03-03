@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import Layout from './components/layout';
+import NotificationToast from './components/common/NotificationToast';
 
 // Pages
 import Login from './pages/Login';
@@ -9,7 +10,8 @@ import Accueil from './pages/Accueil';
 import Dashboard from './pages/Dashboard';
 import Analytics from './pages/Analytics';
 import Customers from './pages/Customers';
-import Products from './pages/Products';
+import ServicesPage from './pages/ServicesPage';
+import ProduitsPage from './pages/ProduitsPage';
 import Orders from './pages/Orders';
 import Support from './pages/support';
 import Settings from './pages/Settings';
@@ -60,15 +62,26 @@ function App() {
           }
         />
         <Route
-          path="/products"
+          path="/services"
           element={
             <ProtectedRoute user={user} allowedRoles={['Administrateur']}>
               <Layout user={user}>
-                <Products />
+                <ServicesPage />
               </Layout>
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/produits"
+          element={
+            <ProtectedRoute user={user} allowedRoles={['Administrateur']}>
+              <Layout user={user}>
+                <ProduitsPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/products" element={<Navigate to="/services" replace />} />
         <Route
           path="/orders"
           element={
@@ -113,6 +126,7 @@ function App() {
         {/* Redirection vers accueil */}
         <Route path="*" element={<Accueil />} />
       </Routes>
+      <NotificationToast />
     </Router>
   );
 }

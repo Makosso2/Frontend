@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import api from '../../api/client';
 import {
   AreaChart,
   Area,
@@ -133,12 +134,10 @@ const ActivityChart = () => {
         const user = raw ? JSON.parse(raw) : null;
         const userId = Number(user?.UtilisateurID || user?.id || 0);
         const role = user?.role || '';
-        const query = new URLSearchParams({
-          userId: String(userId),
-          role: String(role),
+        const res = await api.get('/api/demande/', {
+          params: { userId: String(userId), role: String(role) },
         });
-        const res = await fetch(`/api/demande/?${query.toString()}`);
-        const data = await res.json();
+        const data = res.data;
         setDemandes(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error(err);

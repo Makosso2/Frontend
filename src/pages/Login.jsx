@@ -1,7 +1,8 @@
 ﻿import { Link, useNavigate } from 'react-router-dom';
 import Logo from '../components/layout/logo.png';
 import { useState } from 'react';
-import axios from 'axios';
+import api from '../api/client';
+import { showNotification } from '../components/common/NotificationToast';
 
 function Login({ onLogin }) {
   const navigate = useNavigate();
@@ -12,13 +13,13 @@ function Login({ onLogin }) {
     e.preventDefault();
 
     if (!username || !password) {
-      alert('Veuillez remplir tous les champs');
+      showNotification('Veuillez remplir tous les champs', 'warning');
       return;
     }
 
     try {
       // Backend: POST /api/login
-      const response = await axios.post('/api/login', {
+      const response = await api.post('/api/login', {
         Nom_U: username,
         MotDePasse: password,
       });
@@ -26,7 +27,7 @@ function Login({ onLogin }) {
       const authUser = response.data; // { id, nom, role }
 
       // Recuperer le profil complet pour avoir Entreprise_U, Prenom_U, etc.
-      const userDetailsRes = await axios.get(`/api/utilisateur/${authUser.id}`);
+      const userDetailsRes = await api.get(`/api/utilisateur/${authUser.id}`);
       const userDetails = userDetailsRes.data || {};
 
       const userData = {
@@ -57,7 +58,7 @@ function Login({ onLogin }) {
           navigate('/');
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Erreur de connexion au serveur');
+      showNotification(err.response?.data?.message || 'Erreur de connexion au serveur', 'danger');
     }
   };
 
@@ -181,7 +182,6 @@ function Login({ onLogin }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
-
               <button type="submit">Se connecter</button>
             </form>
             <p className="back-home">
